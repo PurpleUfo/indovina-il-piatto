@@ -53,6 +53,12 @@ header p{margin:4px 0 0;color:var(--mut)}
 @keyframes rise{0%{transform:translateY(6px);opacity:0}50%{opacity:.8}100%{transform:translateY(-10px);opacity:0}}
 .time{font-size:22px;font-variant-numeric:tabular-nums}
 .snd{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px;background:transparent;color:#fbefd9;border-color:#7a5a34}
+.manual{background:var(--tur);border-color:var(--tur);color:#2b1a08;font-family:"Baloo 2";font-size:19px;font-weight:700}
+.manual[hidden]{display:none}
+.diag{font-size:13px!important;color:#b89c72!important}
+.stage.tap .block{display:none}
+.tapnote{position:absolute;left:0;right:0;bottom:0;z-index:3;background:#3a2410;color:#fbefd9;text-align:center;padding:6px 10px;font-weight:600}
+.tapnote[hidden]{display:none}
 </style>
 <div class="stage" id="stage">
   <div id="yt"></div>
@@ -63,7 +69,10 @@ header p{margin:4px 0 0;color:var(--mut)}
     <svg class="pot" viewBox="0 0 120 86" aria-hidden="true"><g class="steam" fill="none" stroke="#f2a900" stroke-width="4" stroke-linecap="round"><path d="M40 22c-6-6 6-10 0-18"/><path d="M60 22c-6-6 6-10 0-18"/><path d="M80 22c-6-6 6-10 0-18"/></g><rect x="14" y="34" width="92" height="46" rx="12" fill="#c8321e"/><rect x="14" y="34" width="92" height="10" rx="5" fill="#e45a3e"/><rect x="4" y="40" width="14" height="8" rx="4" fill="#8f2213"/><rect x="102" y="40" width="14" height="8" rx="4" fill="#8f2213"/><rect x="24" y="78" width="72" height="6" rx="3" fill="#f2a900"/></svg>
     <div class="big" id="cTitle">Scegli la durata e via</div>
     <p id="cText">Ogni clip parte da un punto a caso nella parte centrale del video, mai dall'inizio o dalla fine.</p>
+    <button class="manual" id="manual" type="button" hidden>Avvia il video</button>
+    <p class="diag" id="diag"></p>
   </div>
+  <div class="tapnote" id="tapnote" hidden>Tocca il tasto play al centro del video</div>
 </div>
 
 <style>
@@ -167,7 +176,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let clipLen=30,rounds=10,queue=[],idx=0,score=0,log=[],player=null,ready=false,pending=null;
-let phase="idle",clipStart=0,dur=0,timer=null,prepTimeout=null,sound=false,answered=false;
+let phase="idle",clipStart=0,dur=0,timer=null,prepTimeout=null,sound=false,answered=false,manualMode=false,probeAt=0,kicked=false,seekAt=0;
 
 if(location.protocol==="file:")$("#fileWarn").hidden=false;
 function seg(sel,set){const b=document.querySelectorAll(sel+" button");b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>y.setAttribute("aria-pressed","false"));x.setAttribute("aria-pressed","true");set(+x.dataset.v);showBest()}))}
@@ -176,15 +185,24 @@ const saved=store.get("gk-dur");if(saved){clipLen=+saved;document.querySelectorA
 function showBest(){const b=store.get("gk-best-"+clipLen);$("#best").textContent=b?`Il tuo record con clip da ${clipLen===60?"1 minuto":clipLen+" secondi"}: ${b}`:""}
 showBest();
 
-function curtain(title,text){$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
+function curtain(title,text){endManual();$("#manual").hidden=true;$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
 function fmt(s){s=Math.max(0,Math.ceil(s));return s>=60?"1:00":"0:"+String(s).padStart(2,"0")}
 
 const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.body.appendChild(tag);
 window.onYouTubeIframeAPIReady=()=>{
+  diag("player in caricamento");
   player=new YT.Player("yt",{width:"100%",height:"100%",
-    playerVars:{controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,cc_load_policy:0},
-    events:{onReady:()=>{ready=true;if(pending){const p=pending;pending=null;p()}},onStateChange:onState,onError:onErr}});
+    playerVars:{controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,cc_load_policy:0,mute:1,enablejsapi:1,origin:location.origin},
+    events:{onReady:()=>{ready=true;diag("player pronto");if(pending){const p=pending;pending=null;p()}},onStateChange:onState,onError:onErr}});
 };
+const STATES={"-1":"non avviato","0":"finito","1":"in riproduzione","2":"in pausa","3":"in caricamento","5":"pronto"};
+function diag(s){$("#diag").textContent="Stato: "+s}
+setTimeout(()=>{if(!window.YT||!YT.Player)diag("il browser non ha caricato il player di YouTube (blocco pubblicità o rete?)")},8000);
+$("#manual").addEventListener("click",()=>{
+  try{player.mute();player.playVideo()}catch(e){}
+  manualMode=true;$("#stage").classList.add("tap");$("#curtain").hidden=true;$("#tapnote").hidden=false;
+});
+function endManual(){if(!manualMode)return;manualMode=false;$("#stage").classList.remove("tap");$("#tapnote").hidden=true}
 
 $("#go").addEventListener("click",start);
 $("#again").addEventListener("click",()=>{$("#end").hidden=true;$("#setup").hidden=false;$("#score").hidden=true;curtain("Scegli la durata e via","Ogni clip parte da un punto a caso nella parte centrale del video.");$("#round").textContent="Pronto?";$("#time").textContent="--"});
@@ -209,8 +227,9 @@ function loadRound(){
   curtain("Sto mescolando la pentola…","Cerco un punto a caso a metà del video.");
   renderOpts(v);updScore();
   player.mute();player.loadVideoById({videoId:v.id,startSeconds:0});
+  probeAt=Date.now();kicked=false;
   clearTimeout(prepTimeout);
-  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek")curtain("Questo video non parte","Puoi saltarlo con il pulsante qui sotto.")},15000);
+  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek"){curtain("Il video non è partito da solo","Tocca il pulsante e poi il tasto play: il gioco salterà subito a metà video.");$("#manual").hidden=false}},6000);
   clearInterval(timer);timer=setInterval(tick,200);
 }
 
@@ -224,16 +243,9 @@ function renderOpts(v){
   shuffle(picks).forEach(n=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.addEventListener("click",()=>answer(n,b));box.appendChild(b)});
 }
 
-function onState(e){
-  if(phase==="probe"&&e.data===YT.PlayerState.PLAYING){
-    dur=player.getDuration();if(!dur)return;
-    const lo=dur*0.3,hi=dur*0.8-clipLen;
-    clipStart=hi>lo?lo+Math.random()*(hi-lo):Math.max(0,(dur-clipLen)/2);
-    phase="seek";player.seekTo(clipStart,true);
-  }
-}
+function onState(e){diag(STATES[e.data]||String(e.data))}
 function onErr(e){
-  clearTimeout(prepTimeout);
+  clearTimeout(prepTimeout);diag("errore YouTube "+e.data);
   if(phase==="idle")return;
   if(e.data===153||e.data===2||e.data===5){phase="err";curtain("YouTube non riproduce il video qui","Apri il gioco da un indirizzo web (https://…) invece che dal file sul dispositivo.");return}
   log.push({v:queue[idx],res:"skip"});curtain("Video non disponibile","Passo al prossimo…");setTimeout(advance,1200);phase="err";
@@ -241,9 +253,26 @@ function onErr(e){
 
 function tick(){
   if(!player||!ready)return;
-  const t=player.getCurrentTime?player.getCurrentTime():0;
-  if(phase==="seek"&&player.getPlayerState()===YT.PlayerState.PLAYING&&Math.abs(t-clipStart)<2.5){
-    clearTimeout(prepTimeout);phase="play";clipStart=t;$("#curtain").hidden=true;if(sound)player.unMute();
+  const t=player.getCurrentTime?player.getCurrentTime():0,st=player.getPlayerState?player.getPlayerState():-1;
+  if(phase==="probe"){
+    const d=player.getDuration?player.getDuration():0;
+    if((st===1||st===3)&&d>0){
+      dur=d;const lo=dur*0.3,hi=dur*0.8-clipLen;
+      clipStart=hi>lo?lo+Math.random()*(hi-lo):Math.max(0,(dur-clipLen)/2);
+      phase="seek";seekAt=Date.now();
+      if(manualMode){endManual();$("#curtain").hidden=false;$("#cTitle").textContent="Ci siamo";$("#cText").textContent="Salto a metà video…";$("#manual").hidden=true}
+      player.seekTo(clipStart,true);player.playVideo();
+    }else if(!kicked&&Date.now()-probeAt>2500&&(st===-1||st===5||st===2)){kicked=true;player.mute();player.playVideo()}
+  }
+  if(phase==="seek"){
+    if(st===2||st===5)player.playVideo();
+    if(st===1&&Math.abs(t-clipStart)<3){
+      clearTimeout(prepTimeout);phase="play";clipStart=t;$("#curtain").hidden=true;if(sound)player.unMute();
+    }else if(Date.now()-seekAt>4000&&Math.abs(t-clipStart)>=3){seekAt=Date.now();player.seekTo(clipStart,true)}
+  }
+  if(phase==="play"&&st===2){
+    if(sound){sound=false;$("#snd").textContent="Audio: no"}
+    player.mute();player.playVideo();
   }
   if(phase==="play"){
     const left=clipLen-(t-clipStart);
