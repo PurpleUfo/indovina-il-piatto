@@ -103,7 +103,7 @@ header p{margin:4px 0 0;color:var(--mut)}
   <p class="label">Quanto dura ogni clip?</p>
   <div class="seg" id="durSeg"><button type="button" data-v="15">15 secondi</button><button type="button" data-v="30" aria-pressed="true">30 secondi</button><button type="button" data-v="60">1 minuto</button></div>
   <p class="label">Quanti round?</p>
-  <div class="seg" id="rndSeg"><button type="button" data-v="5">5</button><button type="button" data-v="10" aria-pressed="true">10</button><button type="button" data-v="99">Tutti</button></div>
+  <div class="seg" id="rndSeg"><button type="button" data-v="5">5</button><button type="button" data-v="10" aria-pressed="true">10</button><button type="button" data-v="20">20</button></div>
   <button class="go" id="go" type="button">Inizia a giocare</button>
   <p class="best" id="best"></p>
 </section>
@@ -124,7 +124,7 @@ header p{margin:4px 0 0;color:var(--mut)}
 .next{background:var(--tur);border-color:var(--tur);color:#2b1a08;font-family:"Baloo 2";font-size:19px;font-weight:700;margin-left:auto}
 </style>
 <section class="panel" id="game" hidden>
-  <p class="label" id="ask">Cosa sta preparando Grandpa?</p>
+  <p class="label" id="ask">Cosa stanno preparando? (nomi come nei titoli dei video)</p>
   <div class="opts" id="opts"></div>
   <div class="reveal" id="reveal" hidden>
     <h2 id="rTitle"></h2>
@@ -152,37 +152,9 @@ header p{margin:4px 0 0;color:var(--mut)}
 <p class="note">Video del canale YouTube Grandpa Kitchen, riprodotti dal player ufficiale di YouTube. Se un video non è più disponibile, il gioco passa al successivo.</p>
 </div>
 
+<script src="videos.js"></script>
 <script>
 {
-const VIDEOS=[
- {id:"d0RjVhFfoYk",it:"Noodles piccanti al burro di arachidi",c:"noodle",t:"Chilli Peanut Noodles | Spicy Peanut Butter Noodles"},
- {id:"LJlH0QvhSgA",it:"Involtini primavera di gamberi",c:"fritto",t:"Shrimp Spring Rolls | Crispy Prawns Spring Rolls"},
- {id:"K0bDzCqtPIQ",it:"Samosa di patate",c:"fritto",t:"Samosa Recipe | Aloo Samosa Cooking by our grandpa for Orphan kids"},
- {id:"_iHMbwmJkrc",it:"Biryani di verdure",c:"riso",t:"Vegetable Biryani Recipe | Veg Biryani Cooking by our grandpa"},
- {id:"Cjxx3oKYago",it:"Noodles all'uovo",c:"noodle",t:"Egg Noodles Recipe | Yummy Egg Noodles Cooking By Our Grandpa"},
- {id:"oBtZ44Az-iE",it:"100 pacchetti di Maggi noodles",c:"noodle",t:"100 Maggi Noodles Cooking By Our Grandpa"},
- {id:"GA2nAoqxQkY",it:"Shahi tukda (dolce di pane fritto)",c:"dolce",t:"Shahi Tukda Recipe | Double ka meetha By Our Grandpa"},
- {id:"G6RdmyLAuJg",it:"Patatine fritte croccanti",c:"fritto",t:"French Fries Recipe | Crispy French Fries Cooking by our grandpa"},
- {id:"YakLZQjY5Nk",it:"Pollo popcorn stile KFC",c:"fritto",t:"KFC Style Popcorn Chicken Recipe | Crispy Fried Chicken Popcorn"},
- {id:"K3HQrHfwF4A",it:"Pizza ai peperoni senza forno",c:"ovest",t:"Pepperoni Pizza Recipe Without Oven | Biggest Italian Pizza"},
- {id:"7Poa5S3z29Q",it:"Biryani di pollo",c:"riso",t:"Cooking Traditional Chicken Biryani for Tribal Village People"},
- {id:"ReujK9HhjmM",it:"Kuska di pollo",c:"riso",t:"How to make Kuska | Chicken Kuska Recipe"},
- {id:"0NfhHZ-HwXQ",it:"Riso fritto all'uovo",c:"riso",t:"Egg Fried Rice Recipe | Grandpa Making Egg Fried Rice"},
- {id:"ef659O9KupM",it:"Gamberi aglio e peperoncino",c:"curry",t:"Chilli Garlic Prawns Recipe By Grandpa Kitchen"},
- {id:"UfDfB00M-Es",it:"Pollo fritto stile Popeyes",c:"fritto",t:"Popeyes Chicken Recipe | Popeyes Fried Chicken"},
- {id:"tqP13pxqKcs",it:"Pasta aglio e peperoncino",c:"ovest",t:"Chilli Garlic Pasta | Classic Garlic Pasta"},
- {id:"egTQ5hZjDvI",it:"Curry di pollo",c:"curry",t:"Chicken Curry / Chicken Gravy Recipe"},
- {id:"yE_AA6cPttg",it:"Ciambelle fritte (donuts)",c:"dolce",t:"Donuts Recipe | Easy Homemade Donuts Recipe By Our Grandpa"},
- {id:"bmuyAVVkZlk",it:"Curry di pollo macinato e patate",c:"curry",t:"American Potato Chicken Curry | Chicken Keema Potato Recipe"}
-];
-const DECOYS={
- noodle:["Chicken hakka noodles","Pancit canton filippino","Noodles ai gamberi","Chow mein di verdure"],
- riso:["Biryani di montone","Biryani di pesce","Riso al tamarindo","Riso fritto ai gamberi","Mandi di pollo arabo","Pulao di verdure"],
- fritto:["Cosce di pollo stile KFC","Ali di pollo croccanti","Bastoncini di patate croccanti","Pakora di cipolla","Involtini primavera di pollo","Nachos di mais"],
- dolce:["Torta al cioccolato con Oreo","Red velvet cake","Gulab jamun","Budino di Oreo","Torta di Natale"],
- curry:["Butter chicken","Curry di pesce gigante","Curry di capra macinata","Pollo con broccoli","Paneer masala"],
- ovest:["Lasagna americana","Doppio cheeseburger","Omelette gigante alla francese","Pane all'aglio al formaggio","Pollo arrosto intero"]
-};
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -254,7 +226,7 @@ function loadRound(){
   curtain("Sto mescolando la pentola…","Cerco un punto a caso a metà del video.");
   renderOpts(v);updScore();
   probeAt=Date.now();kicked=false;
-  const known=durOf(v.id);
+  const known=v.d||durOf(v.id);
   player.mute();
   if(known){clipStart=pickStart(known);dur=known;phase="seek";seekAt=Date.now();player.loadVideoById({videoId:v.id,startSeconds:Math.floor(clipStart)});clipStart=Math.floor(clipStart)}
   else player.loadVideoById({videoId:v.id,startSeconds:0});
@@ -263,14 +235,43 @@ function loadRound(){
   clearInterval(timer);timer=setInterval(tick,200);
 }
 
+// Somiglianza: ingredienti principali pesano 2, tecnica/stile 1, famiglie vicine 1.
+const W={riso:2,pollo:2,carne:2,pesce:2,crostacei:2,uova:2,noodles:2,pasta:2,pane:2,dolce:2,patate:2,formaggio:2,legumi:2,zuppa:2,bevanda:2,fritto:1,curry:1,griglia:1,piccante:1,verdure:1,snack:1};
+const FAM=[["noodles","pasta"],["pesce","crostacei"],["pollo","carne"],["fritto","snack"],["riso","noodles"]];
+const GENERIC=new Set("style full whole big king size royal golden country pot dum the with and in a of on special mixed shahi street korean american mexican italian chinese french greek indian hyderabadi spicy hot garlic creamy cheesy butter chilli chili crispy fried fry roast recipe giant".split(" "));
+const INGR=new Set("chicken mutton lamb goat beef egg eggs fish prawn prawns shrimp crab crabs lobster veg vegetable vegetables paneer potato potatoes aloo mushroom brinjal eggplant okra tomato cheese quails turkey emu jackfruit gobi cauliflower corn banana mango oreo kitkat chocolate vanilla coconut almond maggi rice noodles pasta pizza burger cake biryani pulao curry soup".split(" "));
+const toks=n=>new Set((n.toLowerCase().replace(/milk shake/g,"milkshake").match(/[a-z0-9]+/g)||[]).map(w=>w.length>3&&w.endsWith("s")?w.slice(0,-1):w));
+const TRIVIAL=new Set("style the with and in a of on recipe special full whole big giant king size".split(" "));
+function distinct(a,b){
+  const FA=[...toks(a)].filter(w=>!TRIVIAL.has(w)),FB=[...toks(b)].filter(w=>!TRIVIAL.has(w));
+  if(!FA.length||!FB.length)return a.toLowerCase()!==b.toLowerCase();
+  const SFA=new Set(FA),SFB=new Set(FB);
+  if(FA.every(w=>SFB.has(w))||FB.every(w=>SFA.has(w)))return false;
+  const A=FA.filter(w=>!GENERIC.has(w)),B=FB.filter(w=>!GENERIC.has(w)),SA=new Set(A),SB=new Set(B);
+  const diff=FA.filter(w=>!SFB.has(w)).concat(FB.filter(w=>!SFA.has(w)));
+  if(diff.some(w=>INGR.has(w)))return true;
+  if(!A.length||!B.length)return true;
+  const inter=A.filter(w=>SB.has(w)).length,uni=new Set(A.concat(B)).size;
+  return inter/uni<0.5;
+}
+// Famiglie più precise ricavate dal nome del piatto
+const EXTRA=[["torta",/cake|muffin|brownie|cupcake|swiss roll/i,2],["frullato",/shake|falooda|lassi/i,2],["biryani",/biryani|biriyani|pulao|mandi|kabsa|kuska|tahari|kabuli/i,1],["fastfood",/pizza|burger|hot ?dog|sandwich|slider|fries|nuggets/i,1],["riso_fritto",/fried rice/i,2],["frittella",/pancake|crepe|toast/i,1]];
+for(const [g,re,w] of EXTRA){W[g]=w;for(const v of VIDEOS)if(re.test(v.n)&&!v.g.includes(g))v.g.push(g)}
+function simil(v,x){
+  let s=0;for(const g of v.g)if(x.g.includes(g))s+=W[g]||1;
+  for(const [p,q] of FAM)if((v.g.includes(p)&&x.g.includes(q))||(v.g.includes(q)&&x.g.includes(p)))s+=1;
+  return s;
+}
+function decoysFor(v){
+  const scored=VIDEOS.filter(x=>x.id!==v.id&&distinct(v.n,x.n)).map(x=>({x,s:simil(v,x)+Math.random()*1.5}));
+  scored.sort((a,b)=>b.s-a.s);
+  const picks=[];
+  for(const {x} of scored){if(picks.length===3)break;if(picks.every(p=>distinct(p.n,x.n)))picks.push(x)}
+  return picks;
+}
 function renderOpts(v){
-  const same=shuffle(DECOYS[v.c].concat(VIDEOS.filter(x=>x.c===v.c&&x.id!==v.id).map(x=>x.it)));
-  const others=shuffle(Object.keys(DECOYS).filter(k=>k!==v.c).flatMap(k=>DECOYS[k]));
-  const picks=[v.it];
-  for(const n of same.concat(others)){if(picks.length>=4)break;if(!picks.includes(n)&&(picks.length<3||!same.includes(n)))picks.push(n)}
-  while(picks.length<4){const n=others.find(x=>!picks.includes(x));picks.push(n)}
   const box=$("#opts");box.innerHTML="";
-  shuffle(picks).forEach(n=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.addEventListener("click",()=>answer(n,b));box.appendChild(b)});
+  shuffle([v,...decoysFor(v)]).forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x.n;b.addEventListener("click",()=>answer(x.n,b));box.appendChild(b)});
 }
 
 function onState(e){diag(STATES[e.data]||String(e.data))}
@@ -313,14 +314,14 @@ function tick(){
 
 function answer(n,btn){
   if(answered||phase==="probe")return;answered=true;
-  const v=queue[idx],ok=n===v.it;if(ok)score++;
+  const v=queue[idx],ok=n===v.n;if(ok)score++;
   log.push({v,res:ok?"ok":"no",pick:n});updScore();buzz(ok?40:[70,50,70]);
-  document.querySelectorAll("#opts button").forEach(b=>{b.disabled=true;if(b.textContent===v.it)b.classList.add("ok")});
+  document.querySelectorAll("#opts button").forEach(b=>{b.disabled=true;if(b.textContent===v.n)b.classList.add("ok")});
   if(!ok)btn.classList.add("no");
   phase="over";try{player.pauseVideo();player.mute()}catch(e){}
   clearInterval(timer);
-  curtain(ok?"Giusto!":"Peccato!",v.it);
-  $("#rTitle").textContent=ok?"Esatto, era "+v.it.toLowerCase():"Era "+v.it.toLowerCase();
+  curtain(ok?"Giusto!":"Peccato!",v.n);
+  $("#rTitle").textContent=(ok?"Esatto: ":"Era: ")+v.n;
   $("#rText").textContent="Titolo del video: "+v.t;
   $("#rLink").href="https://www.youtube.com/watch?v="+v.id+"&t="+Math.floor(clipStart)+"s";
   $("#next").textContent=idx+1<queue.length?"Prossimo":"Vedi il risultato";
@@ -343,7 +344,7 @@ function finish(){
   log.forEach(l=>{const li=document.createElement("li");const b=document.createElement("b");
     b.textContent=l.res==="ok"?"✓":l.res==="no"?"✗":"–";b.className=l.res==="ok"?"ok-t":"no-t";
     const a=document.createElement("a");a.href="https://www.youtube.com/watch?v="+l.v.id;a.target="_blank";a.rel="noopener";
-    a.textContent=l.v.it+(l.res==="no"?` (hai detto: ${l.pick})`:l.res==="skip"?" (saltato)":"");
+    a.textContent=l.v.n+(l.res==="no"?` (hai detto: ${l.pick})`:l.res==="skip"?" (saltato)":"");
     li.append(b,a);ul.appendChild(li)});
   showBest();
 }
