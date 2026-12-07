@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indovina il piatto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Hind:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: allegro, da cucina di villaggio, caldo ma ordinato
+   IDEA: un pentolone sul fuoco: il video è "sotto il coperchio" finché il tempo non scade
+   PICTURE: il riquadro del video, grande, con il conto alla rovescia sul bordo
+   COLOUR and TYPE: curcuma, peperoncino, foglia di banano; Baloo 2 + Hind
+   LAYOUT: una colonna, video in alto, 4 risposte in griglia 2x2 */
+:root{color-scheme:light dark;--bg:light-dark(#fff6e0,#1c1208);--card:light-dark(#ffffff,#2a1c0e);--ink:light-dark(#2b1a08,#fbefd9);--mut:light-dark(#7a5a34,#cdb48e);--tur:#f2a900;--chi:#c8321e;--leaf:#2f7d32;--line:light-dark(#ecd7ad,#4a3418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+button{font:600 16px/1.2 Hind,system-ui,sans-serif;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:10px 16px}
+button:focus-visible{outline:3px solid var(--tur);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(16px,4vw,36px) max(4vw,14px) 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+header h1{font-size:clamp(30px,6vw,46px);font-weight:800;color:var(--chi)}
+header p{margin:4px 0 0;color:var(--mut)}
+.score{font-family:"Baloo 2";font-weight:700;font-size:20px;background:var(--tur);color:#2b1a08;border-radius:999px;padding:6px 16px;white-space:nowrap}
+</style>
+<header>
+  <div><h1>Indovina il piatto</h1><p>Clip dal canale Grandpa Kitchen. Cosa sta cucinando?</p></div>
+  <div class="score" id="score" hidden>0 / 0</div>
+</header>
+
+<style>
+.stage{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#140c04;border:4px solid #3a2410;box-shadow:0 10px 0 #3a2410}
+.stage #yt,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lid{position:absolute;left:0;right:0;top:0;height:max(54px,15%);background:#3a2410;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fbefd9;z-index:3;font-family:"Baloo 2";font-weight:700}
+.block{position:absolute;inset:0;z-index:2}
+.bar{position:absolute;left:0;bottom:0;height:8px;background:var(--tur);width:0;z-index:3;transition:width .2s linear}
+.curtain{position:absolute;inset:0;z-index:4;background:#3a2410;color:#fbefd9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:20px}
+.curtain[hidden]{display:none}
+.curtain .big{font-size:clamp(26px,5vw,40px)}
+.curtain p{margin:0;max-width:46ch;color:#e8d3ac}
+.pot{width:120px;height:86px}
+.steam path{animation:rise 1.6s ease-in-out infinite;opacity:.7}
+.steam path:nth-child(2){animation-delay:.5s}.steam path:nth-child(3){animation-delay:1s}
+@keyframes rise{0%{transform:translateY(6px);opacity:0}50%{opacity:.8}100%{transform:translateY(-10px);opacity:0}}
+.time{font-size:22px;font-variant-numeric:tabular-nums}
+.snd{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px;background:transparent;color:#fbefd9;border-color:#7a5a34}
+</style>
+<div class="stage" id="stage">
+  <div id="yt"></div>
+  <div class="block"></div>
+  <div class="lid"><span id="round">Pronto?</span><button class="snd" id="snd" type="button">Audio: no</button><span class="time" id="time">--</span></div>
+  <div class="bar" id="bar"></div>
+  <div class="curtain" id="curtain">
+    <svg class="pot" viewBox="0 0 120 86" aria-hidden="true"><g class="steam" fill="none" stroke="#f2a900" stroke-width="4" stroke-linecap="round"><path d="M40 22c-6-6 6-10 0-18"/><path d="M60 22c-6-6 6-10 0-18"/><path d="M80 22c-6-6 6-10 0-18"/></g><rect x="14" y="34" width="92" height="46" rx="12" fill="#c8321e"/><rect x="14" y="34" width="92" height="10" rx="5" fill="#e45a3e"/><rect x="4" y="40" width="14" height="8" rx="4" fill="#8f2213"/><rect x="102" y="40" width="14" height="8" rx="4" fill="#8f2213"/><rect x="24" y="78" width="72" height="6" rx="3" fill="#f2a900"/></svg>
+    <div class="big" id="cTitle">Scegli la durata e via</div>
+    <p id="cText">Ogni clip parte da un punto a caso nella parte centrale del video, mai dall'inizio o dalla fine.</p>
+  </div>
+</div>
+
+<style>
+.panel{margin-top:22px}
+.label{font-weight:600;color:var(--mut);margin:0 0 8px}
+.seg{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.seg button{flex:1 1 90px}
+.seg button[aria-pressed=true]{background:var(--chi);border-color:var(--chi);color:#fff}
+.go{width:100%;background:var(--leaf);border-color:var(--leaf);color:#fff;font-family:"Baloo 2";font-size:22px;font-weight:700;min-height:56px}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.warn{background:light-dark(#fff0c2,#3b2a0c);border:2px solid var(--tur);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:15px}
+.best{font-size:14px;color:var(--mut);text-align:center;margin-top:10px}
+</style>
+<section class="panel" id="setup">
+  <div class="warn" id="fileWarn" hidden>Stai aprendo il file direttamente dal dispositivo. YouTube spesso blocca i video in questo caso (errore 153). Se i video non partono, carica il file su un hosting statico gratuito e apri l'indirizzo web che ti dà.</div>
+  <p class="label">Quanto dura ogni clip?</p>
+  <div class="seg" id="durSeg"><button type="button" data-v="15">15 secondi</button><button type="button" data-v="30" aria-pressed="true">30 secondi</button><button type="button" data-v="60">1 minuto</button></div>
+  <p class="label">Quanti round?</p>
+  <div class="seg" id="rndSeg"><button type="button" data-v="5">5</button><button type="button" data-v="10" aria-pressed="true">10</button><button type="button" data-v="99">Tutti</button></div>
+  <button class="go" id="go" type="button">Inizia a giocare</button>
+  <p class="best" id="best"></p>
+</section>
+
+<style>
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:480px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opts button{min-height:64px;text-align:left;font-size:17px;border-width:3px;transition:transform .1s}
+.opts button:active{transform:scale(.98)}
+.opts button.ok{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.opts button.no{background:var(--chi);border-color:var(--chi);color:#fff}
+.opts button:disabled{cursor:default}
+.reveal{margin-top:16px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.reveal h2{font-size:24px;margin-bottom:4px}
+.reveal p{margin:0 0 10px;color:var(--mut);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row a{color:var(--chi);font-weight:600}
+.next{background:var(--tur);border-color:var(--tur);color:#2b1a08;font-family:"Baloo 2";font-size:19px;font-weight:700;margin-left:auto}
+</style>
+<section class="panel" id="game" hidden>
+  <p class="label" id="ask">Cosa sta preparando Grandpa?</p>
+  <div class="opts" id="opts"></div>
+  <div class="reveal" id="reveal" hidden>
+    <h2 id="rTitle"></h2>
+    <p id="rText"></p>
+    <div class="row"><a id="rLink" href="#" target="_blank" rel="noopener">Guarda il video intero su YouTube</a><button class="next" id="next" type="button">Prossimo</button></div>
+  </div>
+  <div class="row" style="margin-top:14px"><button type="button" id="skip">Salta questo video</button></div>
+</section>
+
+<style>
+.end h2{font-size:clamp(32px,6vw,48px);color:var(--chi)}
+.list{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.list li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:baseline}
+.list b{flex:none;width:22px;font-family:"Baloo 2";font-size:18px}
+.list a{color:var(--ink)}
+.ok-t{color:var(--leaf)}.no-t{color:var(--chi)}
+</style>
+<section class="panel end" id="end" hidden>
+  <h2 id="eTitle"></h2>
+  <p id="eText" style="color:var(--mut);margin:6px 0 0"></p>
+  <ul class="list" id="eList"></ul>
+  <button class="go" id="again" type="button">Gioca ancora</button>
+</section>
+
+<p class="note">Video del canale YouTube Grandpa Kitchen, riprodotti dal player ufficiale di YouTube. Se un video non è più disponibile, il gioco passa al successivo.</p>
+</div>
+
+<script>
+{
+const VIDEOS=[
+ {id:"d0RjVhFfoYk",it:"Noodles piccanti al burro di arachidi",c:"noodle",t:"Chilli Peanut Noodles | Spicy Peanut Butter Noodles"},
+ {id:"LJlH0QvhSgA",it:"Involtini primavera di gamberi",c:"fritto",t:"Shrimp Spring Rolls | Crispy Prawns Spring Rolls"},
+ {id:"K0bDzCqtPIQ",it:"Samosa di patate",c:"fritto",t:"Samosa Recipe | Aloo Samosa Cooking by our grandpa for Orphan kids"},
+ {id:"_iHMbwmJkrc",it:"Biryani di verdure",c:"riso",t:"Vegetable Biryani Recipe | Veg Biryani Cooking by our grandpa"},
+ {id:"Cjxx3oKYago",it:"Noodles all'uovo",c:"noodle",t:"Egg Noodles Recipe | Yummy Egg Noodles Cooking By Our Grandpa"},
+ {id:"oBtZ44Az-iE",it:"100 pacchetti di Maggi noodles",c:"noodle",t:"100 Maggi Noodles Cooking By Our Grandpa"},
+ {id:"GA2nAoqxQkY",it:"Shahi tukda (dolce di pane fritto)",c:"dolce",t:"Shahi Tukda Recipe | Double ka meetha By Our Grandpa"},
+ {id:"G6RdmyLAuJg",it:"Patatine fritte croccanti",c:"fritto",t:"French Fries Recipe | Crispy French Fries Cooking by our grandpa"},
+ {id:"YakLZQjY5Nk",it:"Pollo popcorn stile KFC",c:"fritto",t:"KFC Style Popcorn Chicken Recipe | Crispy Fried Chicken Popcorn"},
+ {id:"K3HQrHfwF4A",it:"Pizza ai peperoni senza forno",c:"ovest",t:"Pepperoni Pizza Recipe Without Oven | Biggest Italian Pizza"},
+ {id:"7Poa5S3z29Q",it:"Biryani di pollo",c:"riso",t:"Cooking Traditional Chicken Biryani for Tribal Village People"},
+ {id:"ReujK9HhjmM",it:"Kuska di pollo",c:"riso",t:"How to make Kuska | Chicken Kuska Recipe"},
+ {id:"0NfhHZ-HwXQ",it:"Riso fritto all'uovo",c:"riso",t:"Egg Fried Rice Recipe | Grandpa Making Egg Fried Rice"},
+ {id:"ef659O9KupM",it:"Gamberi aglio e peperoncino",c:"curry",t:"Chilli Garlic Prawns Recipe By Grandpa Kitchen"},
+ {id:"UfDfB00M-Es",it:"Pollo fritto stile Popeyes",c:"fritto",t:"Popeyes Chicken Recipe | Popeyes Fried Chicken"},
+ {id:"tqP13pxqKcs",it:"Pasta aglio e peperoncino",c:"ovest",t:"Chilli Garlic Pasta | Classic Garlic Pasta"},
+ {id:"egTQ5hZjDvI",it:"Curry di pollo",c:"curry",t:"Chicken Curry / Chicken Gravy Recipe"},
+ {id:"yE_AA6cPttg",it:"Ciambelle fritte (donuts)",c:"dolce",t:"Donuts Recipe | Easy Homemade Donuts Recipe By Our Grandpa"},
+ {id:"bmuyAVVkZlk",it:"Curry di pollo macinato e patate",c:"curry",t:"American Potato Chicken Curry | Chicken Keema Potato Recipe"}
+];
+const DECOYS={
+ noodle:["Chicken hakka noodles","Pancit canton filippino","Noodles ai gamberi","Chow mein di verdure"],
+ riso:["Biryani di montone","Biryani di pesce","Riso al tamarindo","Riso fritto ai gamberi","Mandi di pollo arabo","Pulao di verdure"],
+ fritto:["Cosce di pollo stile KFC","Ali di pollo croccanti","Bastoncini di patate croccanti","Pakora di cipolla","Involtini primavera di pollo","Nachos di mais"],
+ dolce:["Torta al cioccolato con Oreo","Red velvet cake","Gulab jamun","Budino di Oreo","Torta di Natale"],
+ curry:["Butter chicken","Curry di pesce gigante","Curry di capra macinata","Pollo con broccoli","Paneer masala"],
+ ovest:["Lasagna americana","Doppio cheeseburger","Omelette gigante alla francese","Pane all'aglio al formaggio","Pollo arrosto intero"]
+};
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let clipLen=30,rounds=10,queue=[],idx=0,score=0,log=[],player=null,ready=false,pending=null;
+let phase="idle",clipStart=0,dur=0,timer=null,prepTimeout=null,sound=false,answered=false;
+
+if(location.protocol==="file:")$("#fileWarn").hidden=false;
+function seg(sel,set){const b=document.querySelectorAll(sel+" button");b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>y.setAttribute("aria-pressed","false"));x.setAttribute("aria-pressed","true");set(+x.dataset.v);showBest()}))}
+seg("#durSeg",v=>clipLen=v);seg("#rndSeg",v=>rounds=v);
+const saved=store.get("gk-dur");if(saved){clipLen=+saved;document.querySelectorAll("#durSeg button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===clipLen)))}
+function showBest(){const b=store.get("gk-best-"+clipLen);$("#best").textContent=b?`Il tuo record con clip da ${clipLen===60?"1 minuto":clipLen+" secondi"}: ${b}`:""}
+showBest();
+
+function curtain(title,text){$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
+function fmt(s){s=Math.max(0,Math.ceil(s));return s>=60?"1:00":"0:"+String(s).padStart(2,"0")}
+
+const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.body.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player("yt",{width:"100%",height:"100%",
+    playerVars:{controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,cc_load_policy:0},
+    events:{onReady:()=>{ready=true;if(pending){const p=pending;pending=null;p()}},onStateChange:onState,onError:onErr}});
+};
+
+$("#go").addEventListener("click",start);
+$("#again").addEventListener("click",()=>{$("#end").hidden=true;$("#setup").hidden=false;$("#score").hidden=true;curtain("Scegli la durata e via","Ogni clip parte da un punto a caso nella parte centrale del video.");$("#round").textContent="Pronto?";$("#time").textContent="--"});
+$("#next").addEventListener("click",nextRound);
+$("#skip").addEventListener("click",()=>{log.push({v:queue[idx],res:"skip"});advance()});
+$("#snd").addEventListener("click",()=>{sound=!sound;$("#snd").textContent="Audio: "+(sound?"sì":"no");if(player&&ready&&phase==="play"){sound?player.unMute():player.mute()}});
+
+function start(){
+  store.set("gk-dur",clipLen);
+  queue=shuffle(VIDEOS).slice(0,Math.min(rounds,VIDEOS.length));idx=0;score=0;log=[];
+  $("#setup").hidden=true;$("#game").hidden=false;$("#score").hidden=false;
+  if(ready)loadRound();else{curtain("Accendo il fuoco…","Sto caricando il player di YouTube.");pending=loadRound;
+    setTimeout(()=>{if(!ready)curtain("Il player non si carica","Controlla la connessione. Se hai aperto il file dal dispositivo, prova a caricarlo su un hosting web.")},12000)}
+}
+
+function updScore(){$("#score").textContent=`${score} / ${log.filter(l=>l.res!=="skip").length}`}
+
+function loadRound(){
+  const v=queue[idx];answered=false;phase="probe";dur=0;
+  $("#round").textContent=`Round ${idx+1} di ${queue.length}`;$("#time").textContent=fmt(clipLen);$("#bar").style.width="0";
+  $("#reveal").hidden=true;$("#skip").hidden=false;
+  curtain("Sto mescolando la pentola…","Cerco un punto a caso a metà del video.");
+  renderOpts(v);updScore();
+  player.mute();player.loadVideoById({videoId:v.id,startSeconds:0});
+  clearTimeout(prepTimeout);
+  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek")curtain("Questo video non parte","Puoi saltarlo con il pulsante qui sotto.")},15000);
+  clearInterval(timer);timer=setInterval(tick,200);
+}
+
+function renderOpts(v){
+  const same=shuffle(DECOYS[v.c].concat(VIDEOS.filter(x=>x.c===v.c&&x.id!==v.id).map(x=>x.it)));
+  const others=shuffle(Object.keys(DECOYS).filter(k=>k!==v.c).flatMap(k=>DECOYS[k]));
+  const picks=[v.it];
+  for(const n of same.concat(others)){if(picks.length>=4)break;if(!picks.includes(n)&&(picks.length<3||!same.includes(n)))picks.push(n)}
+  while(picks.length<4){const n=others.find(x=>!picks.includes(x));picks.push(n)}
+  const box=$("#opts");box.innerHTML="";
+  shuffle(picks).forEach(n=>{const b=document.createElement("button");b.type="button";b.textContent=n;b.addEventListener("click",()=>answer(n,b));box.appendChild(b)});
+}
+
+function onState(e){
+  if(phase==="probe"&&e.data===YT.PlayerState.PLAYING){
+    dur=player.getDuration();if(!dur)return;
+    const lo=dur*0.3,hi=dur*0.8-clipLen;
+    clipStart=hi>lo?lo+Math.random()*(hi-lo):Math.max(0,(dur-clipLen)/2);
+    phase="seek";player.seekTo(clipStart,true);
+  }
+}
+function onErr(e){
+  clearTimeout(prepTimeout);
+  if(phase==="idle")return;
+  if(e.data===153||e.data===2||e.data===5){phase="err";curtain("YouTube non riproduce il video qui","Apri il gioco da un indirizzo web (https://…) invece che dal file sul dispositivo.");return}
+  log.push({v:queue[idx],res:"skip"});curtain("Video non disponibile","Passo al prossimo…");setTimeout(advance,1200);phase="err";
+}
+
+function tick(){
+  if(!player||!ready)return;
+  const t=player.getCurrentTime?player.getCurrentTime():0;
+  if(phase==="seek"&&player.getPlayerState()===YT.PlayerState.PLAYING&&Math.abs(t-clipStart)<2.5){
+    clearTimeout(prepTimeout);phase="play";clipStart=t;$("#curtain").hidden=true;if(sound)player.unMute();
+  }
+  if(phase==="play"){
+    const left=clipLen-(t-clipStart);
+    $("#time").textContent=fmt(left);$("#bar").style.width=Math.min(100,(t-clipStart)/clipLen*100)+"%";
+    if(left<=0){phase="over";player.pauseVideo();player.mute();
+      if(!answered)curtain("Tempo scaduto","Scegli una risposta qui sotto.")}
+  }
+}
+
+function answer(n,btn){
+  if(answered||phase==="probe")return;answered=true;
+  const v=queue[idx],ok=n===v.it;if(ok)score++;
+  log.push({v,res:ok?"ok":"no",pick:n});updScore();
+  document.querySelectorAll("#opts button").forEach(b=>{b.disabled=true;if(b.textContent===v.it)b.classList.add("ok")});
+  if(!ok)btn.classList.add("no");
+  phase="over";try{player.pauseVideo();player.mute()}catch(e){}
+  clearInterval(timer);
+  curtain(ok?"Giusto!":"Peccato!",v.it);
+  $("#rTitle").textContent=ok?"Esatto, era "+v.it.toLowerCase():"Era "+v.it.toLowerCase();
+  $("#rText").textContent="Titolo del video: "+v.t;
+  $("#rLink").href="https://www.youtube.com/watch?v="+v.id+"&t="+Math.floor(clipStart)+"s";
+  $("#next").textContent=idx+1<queue.length?"Prossimo":"Vedi il risultato";
+  $("#reveal").hidden=false;$("#skip").hidden=true;
+}
+function nextRound(){advance()}
+function advance(){idx++;if(idx<queue.length)loadRound();else finish()}
+
+function finish(){
+  phase="idle";clearInterval(timer);clearTimeout(prepTimeout);try{player.stopVideo()}catch(e){}
+  const played=log.filter(l=>l.res!=="skip").length;
+  curtain("Fine partita",`${score} su ${played}`);
+  $("#game").hidden=true;$("#end").hidden=false;
+  const pct=played?score/played:0;
+  $("#eTitle").textContent=pct>=.8?"Palato da chef!":pct>=.5?"Niente male!":"Grandpa ti invita a cena";
+  $("#eText").textContent=`Hai indovinato ${score} piatti su ${played}, con clip da ${clipLen===60?"1 minuto":clipLen+" secondi"}.`;
+  const key="gk-best-"+clipLen,prev=+(store.get(key)||"0").split(" ")[0];
+  if(score>=prev&&played)store.set(key,`${score} su ${played}`);
+  const ul=$("#eList");ul.innerHTML="";
+  log.forEach(l=>{const li=document.createElement("li");const b=document.createElement("b");
+    b.textContent=l.res==="ok"?"✓":l.res==="no"?"✗":"–";b.className=l.res==="ok"?"ok-t":"no-t";
+    const a=document.createElement("a");a.href="https://www.youtube.com/watch?v="+l.v.id;a.target="_blank";a.rel="noopener";
+    a.textContent=l.v.it+(l.res==="no"?` (hai detto: ${l.pick})`:l.res==="skip"?" (saltato)":"");
+    li.append(b,a);ul.appendChild(li)});
+  showBest();
+}
+}
+</script>
+</body>
+</html>
