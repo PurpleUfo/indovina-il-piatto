@@ -66,6 +66,9 @@ header p{margin:4px 0 0;color:var(--mut)}
 .manual[hidden]{display:none}
 .diag{font-size:13px!important;color:#b89c72!important}
 .stage.tap .block{display:none}
+.stage.tap .curtain,.stage.tap .lid span{pointer-events:none}
+.stage.tap .pot{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:scale(1.08)}}
 .tapnote{position:absolute;left:0;right:0;bottom:0;z-index:3;background:#3a2410;color:#fbefd9;text-align:center;padding:6px 10px;font-weight:600}
 .tapnote[hidden]{display:none}
 </style>
@@ -188,6 +191,7 @@ let clipLen=30,rounds=10,queue=[],idx=0,score=0,log=[],player=null,ready=false,p
 let phase="idle",clipStart=0,dur=0,timer=null,prepTimeout=null,sound=false,answered=false,manualMode=false,probeAt=0,kicked=false,seekAt=0;
 
 if(location.protocol==="file:")$("#fileWarn").hidden=false;
+const MOBILE=/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)&&!/GKApp/.test(navigator.userAgent);
 const IN_APP=/GKApp/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches;
 if(IN_APP)document.body.classList.add("app");
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!/GKApp/.test(navigator.userAgent)){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
@@ -201,7 +205,7 @@ const saved=store.get("gk-dur");if(saved){clipLen=+saved;document.querySelectorA
 function showBest(){const b=store.get("gk-best-"+clipLen);$("#best").textContent=b?`Il tuo record con clip da ${clipLen===60?"1 minuto":clipLen+" secondi"}: ${b}`:""}
 showBest();
 
-function curtain(title,text){endManual();$("#manual").hidden=true;$("#diag").hidden=true;$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
+function curtain(title,text){endManual();$("#manual").hidden=true;$("#diag").hidden=true;$("#curtain").style.cursor="";$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
 window.__gk=()=>({phase,clipStart:Math.round(clipStart),dur:Math.round(dur),ready,manualMode,state:player&&player.getPlayerState?player.getPlayerState():null,t:player&&player.getCurrentTime?Math.round(player.getCurrentTime()):null});
 function fmt(s){s=Math.max(0,Math.ceil(s));return s>=60?"1:00":"0:"+String(s).padStart(2,"0")}
 
@@ -215,10 +219,12 @@ window.onYouTubeIframeAPIReady=()=>{
 const STATES={"-1":"non avviato","0":"finito","1":"in riproduzione","2":"in pausa","3":"in caricamento","5":"pronto"};
 function diag(s){$("#diag").textContent="Stato: "+s}
 setTimeout(()=>{if(!window.YT||!YT.Player){diag("il browser non ha caricato il player di YouTube (blocco pubblicità o rete?)");$("#diag").hidden=false}},8000);
-$("#manual").addEventListener("click",()=>{
-  try{player.mute();player.playVideo()}catch(e){}
-  manualMode=true;$("#stage").classList.add("tap");$("#curtain").hidden=true;$("#tapnote").hidden=false;
-});
+// YouTube sui telefoni vuole un tocco vero sul player: il velo resta visibile (niente anteprima) ma lascia passare il tocco.
+function enterManual(){
+  curtain("Tocca il pentolone","Su telefono YouTube vuole un tocco per partire. Poi il gioco salta subito a metà video.");
+  manualMode=true;$("#stage").classList.add("tap");
+}
+$("#manual").addEventListener("click",enterManual);
 function endManual(){if(!manualMode)return;manualMode=false;$("#stage").classList.remove("tap");$("#tapnote").hidden=true}
 
 $("#go").addEventListener("click",start);
@@ -253,7 +259,7 @@ function loadRound(){
   if(known){clipStart=pickStart(known);dur=known;phase="seek";seekAt=Date.now();player.loadVideoById({videoId:v.id,startSeconds:Math.floor(clipStart)});clipStart=Math.floor(clipStart)}
   else player.loadVideoById({videoId:v.id,startSeconds:0});
   clearTimeout(prepTimeout);
-  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek"){curtain("Il video non è partito da solo","Tocca il pulsante e poi il tasto play: il gioco salterà subito a metà video.");$("#manual").hidden=false;$("#diag").hidden=false}},IN_APP?9000:6000);
+  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek")enterManual()},IN_APP?7000:(MOBILE?2500:6000));
   clearInterval(timer);timer=setInterval(tick,200);
 }
 
@@ -283,7 +289,7 @@ function tick(){
     if((st===1||st===3)&&d>0){
       dur=d;store.set("gk-len-"+queue[idx].id,Math.floor(d));clipStart=pickStart(dur);
       phase="seek";seekAt=Date.now();
-      if(manualMode){endManual();$("#curtain").hidden=false;$("#cTitle").textContent="Ci siamo";$("#cText").textContent="Salto a metà video…";$("#manual").hidden=true}
+      if(manualMode)curtain("Ci siamo","Salto a metà video…");
       player.seekTo(clipStart,true);player.playVideo();
     }else if(!kicked&&Date.now()-probeAt>2500&&(st===-1||st===5||st===2)){kicked=true;player.mute();player.playVideo()}
   }

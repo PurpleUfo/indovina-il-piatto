@@ -44,7 +44,13 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " GKApp/1");
+        // YouTube blocca l'avvio automatico sui dispositivi che riconosce come telefoni:
+        // ci presentiamo come Chrome per computer (stessa versione del WebView) così i video partono da soli.
+        String chrome = "131.0.0.0";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([\\d.]+)").matcher(s.getUserAgentString());
+        if (m.find()) chrome = m.group(1);
+        s.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
+                + chrome + " Safari/537.36 GKApp/2");
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
