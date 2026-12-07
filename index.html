@@ -2,9 +2,16 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a2410">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Indovina il piatto</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Hind:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: allegro, da cucina di villaggio, caldo ma ordinato
@@ -19,7 +26,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,system-u
 h1,h2,.big{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
 button{font:600 16px/1.2 Hind,system-ui,sans-serif;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:10px 16px}
 button:focus-visible{outline:3px solid var(--tur);outline-offset:2px}
-.wrap{max-width:760px;margin:0 auto;padding:clamp(16px,4vw,36px) max(4vw,14px) 40px}
+.wrap{max-width:760px;margin:0 auto;padding:max(clamp(16px,4vw,36px),env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom))}
+html{-webkit-tap-highlight-color:transparent}body{overscroll-behavior-y:none}
+.app .note{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -70,7 +79,7 @@ header p{margin:4px 0 0;color:var(--mut)}
     <div class="big" id="cTitle">Scegli la durata e via</div>
     <p id="cText">Ogni clip parte da un punto a caso nella parte centrale del video, mai dall'inizio o dalla fine.</p>
     <button class="manual" id="manual" type="button" hidden>Avvia il video</button>
-    <p class="diag" id="diag"></p>
+    <p class="diag" id="diag" hidden></p>
   </div>
   <div class="tapnote" id="tapnote" hidden>Tocca il tasto play al centro del video</div>
 </div>
@@ -179,13 +188,20 @@ let clipLen=30,rounds=10,queue=[],idx=0,score=0,log=[],player=null,ready=false,p
 let phase="idle",clipStart=0,dur=0,timer=null,prepTimeout=null,sound=false,answered=false,manualMode=false,probeAt=0,kicked=false,seekAt=0;
 
 if(location.protocol==="file:")$("#fileWarn").hidden=false;
+const IN_APP=/GKApp/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches;
+if(IN_APP)document.body.classList.add("app");
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!/GKApp/.test(navigator.userAgent)){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+const durOf=id=>+(store.get("gk-len-"+id)||0);
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function pickStart(d){const lo=d*0.3,hi=d*0.8-clipLen;return hi>lo?lo+Math.random()*(hi-lo):Math.max(0,(d-clipLen)/2)}
+document.addEventListener("visibilitychange",()=>{if(!player||!ready)return;if(document.hidden){if(phase==="play")player.pauseVideo()}else if(phase==="play"||phase==="seek")player.playVideo()});
 function seg(sel,set){const b=document.querySelectorAll(sel+" button");b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>y.setAttribute("aria-pressed","false"));x.setAttribute("aria-pressed","true");set(+x.dataset.v);showBest()}))}
 seg("#durSeg",v=>clipLen=v);seg("#rndSeg",v=>rounds=v);
 const saved=store.get("gk-dur");if(saved){clipLen=+saved;document.querySelectorAll("#durSeg button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===clipLen)))}
 function showBest(){const b=store.get("gk-best-"+clipLen);$("#best").textContent=b?`Il tuo record con clip da ${clipLen===60?"1 minuto":clipLen+" secondi"}: ${b}`:""}
 showBest();
 
-function curtain(title,text){endManual();$("#manual").hidden=true;$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
+function curtain(title,text){endManual();$("#manual").hidden=true;$("#diag").hidden=true;$("#cTitle").textContent=title;$("#cText").textContent=text||"";$("#curtain").hidden=false}
 function fmt(s){s=Math.max(0,Math.ceil(s));return s>=60?"1:00":"0:"+String(s).padStart(2,"0")}
 
 const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.body.appendChild(tag);
@@ -197,7 +213,7 @@ window.onYouTubeIframeAPIReady=()=>{
 };
 const STATES={"-1":"non avviato","0":"finito","1":"in riproduzione","2":"in pausa","3":"in caricamento","5":"pronto"};
 function diag(s){$("#diag").textContent="Stato: "+s}
-setTimeout(()=>{if(!window.YT||!YT.Player)diag("il browser non ha caricato il player di YouTube (blocco pubblicità o rete?)")},8000);
+setTimeout(()=>{if(!window.YT||!YT.Player){diag("il browser non ha caricato il player di YouTube (blocco pubblicità o rete?)");$("#diag").hidden=false}},8000);
 $("#manual").addEventListener("click",()=>{
   try{player.mute();player.playVideo()}catch(e){}
   manualMode=true;$("#stage").classList.add("tap");$("#curtain").hidden=true;$("#tapnote").hidden=false;
@@ -212,7 +228,11 @@ $("#snd").addEventListener("click",()=>{sound=!sound;$("#snd").textContent="Audi
 
 function start(){
   store.set("gk-dur",clipLen);
-  queue=shuffle(VIDEOS).slice(0,Math.min(rounds,VIDEOS.length));idx=0;score=0;log=[];
+  let seen=(store.get("gk-seen")||"").split(",").filter(Boolean);
+  if(VIDEOS.length-seen.length<Math.min(rounds,VIDEOS.length))seen=[];
+  const fresh=shuffle(VIDEOS.filter(v=>!seen.includes(v.id))),old=shuffle(VIDEOS.filter(v=>seen.includes(v.id)));
+  queue=fresh.concat(old).slice(0,Math.min(rounds,VIDEOS.length));idx=0;score=0;log=[];
+  store.set("gk-seen",seen.concat(queue.map(v=>v.id)).join(","));
   $("#setup").hidden=true;$("#game").hidden=false;$("#score").hidden=false;
   if(ready)loadRound();else{curtain("Accendo il fuoco…","Sto caricando il player di YouTube.");pending=loadRound;
     setTimeout(()=>{if(!ready)curtain("Il player non si carica","Controlla la connessione. Se hai aperto il file dal dispositivo, prova a caricarlo su un hosting web.")},12000)}
@@ -226,10 +246,13 @@ function loadRound(){
   $("#reveal").hidden=true;$("#skip").hidden=false;
   curtain("Sto mescolando la pentola…","Cerco un punto a caso a metà del video.");
   renderOpts(v);updScore();
-  player.mute();player.loadVideoById({videoId:v.id,startSeconds:0});
   probeAt=Date.now();kicked=false;
+  const known=durOf(v.id);
+  player.mute();
+  if(known){clipStart=pickStart(known);dur=known;phase="seek";seekAt=Date.now();player.loadVideoById({videoId:v.id,startSeconds:Math.floor(clipStart)});clipStart=Math.floor(clipStart)}
+  else player.loadVideoById({videoId:v.id,startSeconds:0});
   clearTimeout(prepTimeout);
-  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek"){curtain("Il video non è partito da solo","Tocca il pulsante e poi il tasto play: il gioco salterà subito a metà video.");$("#manual").hidden=false}},6000);
+  prepTimeout=setTimeout(()=>{if(phase==="probe"||phase==="seek"){curtain("Il video non è partito da solo","Tocca il pulsante e poi il tasto play: il gioco salterà subito a metà video.");$("#manual").hidden=false;$("#diag").hidden=false}},IN_APP?9000:6000);
   clearInterval(timer);timer=setInterval(tick,200);
 }
 
@@ -257,17 +280,16 @@ function tick(){
   if(phase==="probe"){
     const d=player.getDuration?player.getDuration():0;
     if((st===1||st===3)&&d>0){
-      dur=d;const lo=dur*0.3,hi=dur*0.8-clipLen;
-      clipStart=hi>lo?lo+Math.random()*(hi-lo):Math.max(0,(dur-clipLen)/2);
+      dur=d;store.set("gk-len-"+queue[idx].id,Math.floor(d));clipStart=pickStart(dur);
       phase="seek";seekAt=Date.now();
       if(manualMode){endManual();$("#curtain").hidden=false;$("#cTitle").textContent="Ci siamo";$("#cText").textContent="Salto a metà video…";$("#manual").hidden=true}
       player.seekTo(clipStart,true);player.playVideo();
     }else if(!kicked&&Date.now()-probeAt>2500&&(st===-1||st===5||st===2)){kicked=true;player.mute();player.playVideo()}
   }
   if(phase==="seek"){
-    if(st===2||st===5)player.playVideo();
+    if(st===2||st===5||(st===-1&&Date.now()-seekAt>2500))player.playVideo();
     if(st===1&&Math.abs(t-clipStart)<3){
-      clearTimeout(prepTimeout);phase="play";clipStart=t;$("#curtain").hidden=true;if(sound)player.unMute();
+      clearTimeout(prepTimeout);endManual();phase="play";clipStart=t;$("#curtain").hidden=true;if(sound)player.unMute();
     }else if(Date.now()-seekAt>4000&&Math.abs(t-clipStart)>=3){seekAt=Date.now();player.seekTo(clipStart,true)}
   }
   if(phase==="play"&&st===2){
@@ -285,7 +307,7 @@ function tick(){
 function answer(n,btn){
   if(answered||phase==="probe")return;answered=true;
   const v=queue[idx],ok=n===v.it;if(ok)score++;
-  log.push({v,res:ok?"ok":"no",pick:n});updScore();
+  log.push({v,res:ok?"ok":"no",pick:n});updScore();buzz(ok?40:[70,50,70]);
   document.querySelectorAll("#opts button").forEach(b=>{b.disabled=true;if(b.textContent===v.it)b.classList.add("ok")});
   if(!ok)btn.classList.add("no");
   phase="over";try{player.pauseVideo();player.mute()}catch(e){}

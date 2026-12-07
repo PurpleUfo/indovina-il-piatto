@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'it.purpleufo.indovinapiatto'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'it.purpleufo.indovinapiatto'
+        minSdk 26
+        targetSdk 34
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName "1.${versionCode}"
+    }
+
+    // Chiave di firma dell'app: serve solo perché gli aggiornamenti si installino sopra la versione precedente.
+    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storePassword 'indovina-piatto'
+            keyAlias 'indovina'
+            keyPassword 'indovina-piatto'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
